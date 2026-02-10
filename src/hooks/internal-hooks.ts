@@ -8,7 +8,7 @@
 import type { WorkspaceBootstrapFile } from "../agents/workspace.js";
 import type { OpenClawConfig } from "../config/config.js";
 
-export type InternalHookEventType = "command" | "session" | "agent" | "gateway";
+export type InternalHookEventType = "command" | "session" | "agent" | "gateway" | "message";
 
 export type AgentBootstrapHookContext = {
   workspaceDir: string;
@@ -178,4 +178,47 @@ export function isAgentBootstrapEvent(event: InternalHookEvent): event is AgentB
     return false;
   }
   return Array.isArray(context.bootstrapFiles);
+}
+
+// ============================================================================
+// Message Hook Helpers
+// ============================================================================
+
+export type MessageHookContext = {
+  from?: string;
+  to?: string;
+  content: string;
+  channelId?: string;
+  conversationId?: string;
+  messageId?: string;
+  senderId?: string;
+  senderName?: string;
+  timestamp?: number;
+  metadata?: Record<string, unknown>;
+};
+
+export type MessageHookEvent = InternalHookEvent & {
+  type: "message";
+  action: "received" | "sending" | "sent";
+  context: MessageHookContext;
+};
+
+/**
+ * Trigger a message:received hook event
+ */
+export async function triggerMessageReceived(context: MessageHookContext): Promise<void> {
+  const event = createInternalHookEvent("message", "received", context.conversationId ?? "unknown", context);
+  await triggerInternalHook(event);
+}
+
+/**
+ * Trigger a message:sent hook event
+ */
+export async function triggerMessageSent(context: MessageHookContext): Promise<void> {
+  const event = createInternalHookEvent("message", "sent", context.conversationId ?? "unknown", context);
+  await triggerInternalHook(event);
+}
+
+export function isMessageEvent(event: InternalHookEvent): event is MessageHookEvent {
+  return event.type === "message";
 }

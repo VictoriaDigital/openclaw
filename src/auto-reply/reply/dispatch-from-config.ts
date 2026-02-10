@@ -12,6 +12,7 @@ import {
   logSessionStateChange,
 } from "../../logging/diagnostic.js";
 import { getGlobalHookRunner } from "../../plugins/hook-runner-global.js";
+import { triggerMessageReceived } from "../../hooks/internal-hooks.js";
 import { maybeApplyTtsToPayload, normalizeTtsAutoMode, resolveTtsConfig } from "../../tts/tts.js";
 import { getReplyFromConfig } from "../reply.js";
 import { formatAbortReplyText, tryFastAbortFromMessage } from "./abort.js";
@@ -195,6 +196,21 @@ export async function dispatchReplyFromConfig(params: {
       .catch((err) => {
         logVerbose(`dispatch-from-config: message_received hook failed: ${String(err)}`);
       });
+
+    // Also trigger internal hook for HOOK.md handlers
+    void triggerMessageReceived({
+      from: ctx.From,
+      to: ctx.To,
+      content,
+      channelId,
+      conversationId,
+      messageId: messageIdForHook,
+      senderId: ctx.SenderId,
+      senderName: ctx.SenderName,
+      timestamp,
+    }).catch((err) => {
+      logVerbose(`dispatch-from-config: message:received internal hook failed: ${String(err)}`);
+    });
   }
 
   // Check if we should route replies to originating channel instead of dispatcher.
